@@ -322,6 +322,19 @@ class AccountMove(models.Model):
     def _check_invoice_mode_validity(self):
         self.ensure_one()
         for line in self.invoice_line_ids:
+            if (
+                line.move_id.is_invoice()
+                and not line.product_id.prepaid_revenue_account_id
+                and line.project_id.invoicing_typology_id.invoicing_mode
+                == "customer_prepaid"
+            ):
+                raise exceptions.ValidationError(
+                    self.env._(
+                        "Line {line_name} is not valid, the project can't have the "
+                        "prepaid invoicing mode as it is not compatible with the "
+                        "chosen product"
+                    ).format(line_name=line.name)
+                )
             if line.product_id.prepaid_revenue_account_id and not line.project_id:
                 raise exceptions.ValidationError(
                     self.env._(
@@ -340,6 +353,25 @@ class AccountMove(models.Model):
                             "consistent with the chosen product"
                         ).format(line_name=line.name)
                     )
+                if not line.account_id.is_prepaid_account:
+                    raise exceptions.ValidationError(
+                        self.env._(
+                            "Line {line_name} is not valid, the accounting account is "
+                            "not consistent with the chosen product"
+                        ).format(line_name=line.name)
+                    )
+                project_partner = line.project_id.partner_id
+                if (
+                    project_partner.commercial_partner_id
+                    != line.move_id.partner_id.commercial_partner_id
+                ):
+                    raise exceptions.ValidationError(
+                        self.env._(
+                            "Line {line_name} is not valid, the project is not "
+                            "consistent with the chosen customer"
+                        ).format(line_name=line.name)
+                    )
+
         if self.is_supplier_prepaid and not all(
             [
                 line.product_id.prepaid_revenue_account_id

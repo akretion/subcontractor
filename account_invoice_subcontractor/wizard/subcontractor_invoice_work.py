@@ -18,7 +18,7 @@ class SubcontractorInvoiceWork(models.TransientModel):
         invoices = works.invoice_from_work()
         return {
             "name": _("Customer Invoices"),
-            "view_mode": "tree,form",
+            "view_mode": "list,form",
             "res_model": "account.move",
             "type": "ir.actions.act_window",
             "nodestroy": True,
